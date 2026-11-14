@@ -1,5 +1,7 @@
 Turn structures and biomes found with Explorer's Compass or Nature's Compass into JourneyMap waypoints without copying coordinates by hand.
 
+**Also available for [Xaero's Minimap](https://www.curseforge.com/minecraft/mc-mods/compass-to-map-xaeros) and [FTB Chunks](https://www.curseforge.com/minecraft/mc-mods/compass-to-map-ftb).**
+
 When either compass finishes a search, Compass to Map creates the waypoint immediately. It can handle structures, biomes, or both, depending on which compass mods are installed.
 
 ## Features
