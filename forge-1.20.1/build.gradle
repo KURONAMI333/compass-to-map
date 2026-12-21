@@ -76,6 +76,10 @@ repositories {
 def devMavenRepo = layout.buildDirectory.dir('dev-maven').get().asFile
 def stageDevJar = { String name, String libsLocalFile, Map renames = [:] ->
     def src = file("libs-local/${libsLocalFile}")
+    if (!src.exists()) {
+        logger.warn("Skipping missing dev jar: ${src}")
+        return
+    }
     def dst = new File(devMavenRepo, "devlocal/${name}/1/${name}-1.jar")
     if (dst.exists() && dst.lastModified() >= src.lastModified()) return
     dst.parentFile.mkdirs()
@@ -116,7 +120,6 @@ stageDevJar('journeymap', 'journeymap-1.20.1-5.10.5-forge.jar', [
 ])
 stageDevJar('explorerscompass', 'ExplorersCompass-1.20.1-1.4.0-forge.jar')
 stageDevJar('naturescompass', 'NaturesCompass-1.20.1-1.12.0-forge.jar')
-stageDevJar('structurecompass', 'StructureCompass-1.20.1-2.3.0.jar')
 repositories {
     maven {
         name = 'devLocalJars'
@@ -134,13 +137,13 @@ dependencies {
     //     libs-local/ に手動 download したファイルを fg.deobf する。
     compileOnly fg.deobf(files("libs-local/ExplorersCompass-1.20.1-1.4.0-forge.jar"))
     compileOnly fg.deobf(files("libs-local/NaturesCompass-1.20.1-1.12.0-forge.jar"))
-    compileOnly fg.deobf(files("libs-local/StructureCompass-1.20.1-2.3.0.jar"))
+    compileOnly fg.deobf("maven.modrinth:structure-compass:${structure_compass_version}")
     compileOnly fg.deobf(files("libs-local/journeymap-1.20.1-5.10.5-forge.jar"))
 
     // Dev-only
     runtimeOnly fg.deobf("devlocal:explorerscompass:1")  // 実行用 (dev-maven 経由で remap)
     runtimeOnly fg.deobf("devlocal:naturescompass:1")
-    runtimeOnly fg.deobf("devlocal:structurecompass:1")
+    runtimeOnly fg.deobf("maven.modrinth:structure-compass:${structure_compass_version}")
     runtimeOnly fg.deobf("devlocal:journeymap:1")  // 実行用 (dev-maven 経由で remap + mixin 定数の開発名化)
 
     testImplementation platform('org.junit:junit-bom:5.10.2')

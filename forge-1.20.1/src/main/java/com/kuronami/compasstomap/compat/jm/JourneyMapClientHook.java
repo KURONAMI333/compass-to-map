@@ -234,8 +234,9 @@ public final class JourneyMapClientHook {
             String displayName = prettyName + " ("
                     + payload.pos().getX() + ", " + payload.pos().getZ() + ")";
             int color = colorByCategory(payload.structureId());
-            // 構造物の座標は決定的なので、表示名 (座標込み) の完全一致で既存を照合できる。
-            if (alreadyRegistered(api, displayName::equals)) return;
+            // 構造物の座標は決定的なので、表示名 (座標込み) と次元の一致で既存を照合する。
+            String dimId = payload.dimension() != null ? payload.dimension().location().toString() : null;
+            if (alreadyRegistered(api, displayName::equals, dimId)) return;
             registerWaypoint(api, payload.pos(), displayName, payload.dimension(), color, "structure");
         }
 
@@ -253,7 +254,7 @@ public final class JourneyMapClientHook {
             // 座標を除いた前半だけで照合する。末尾の " (" まで含めて前方一致を取ることで、
             // "[Biome] Forest (" が "[Biome] Forest Hills (..." に当たらないようにする。
             String prefix = "[Biome] " + prettyName + " (";
-            if (alreadyRegistered(api, name -> name.startsWith(prefix))) return;
+            if (alreadyRegistered(api, name -> name.startsWith(prefix), null)) return;
             registerWaypoint(api, payload.pos(), displayName, payload.dimension(), color, "biome");
         }
 
@@ -270,9 +271,14 @@ public final class JourneyMapClientHook {
          * 重複が1つ増えるのは、発見が丸ごと落ちるより軽い。
          */
         private static boolean alreadyRegistered(journeymap.client.api.IClientAPI api,
-                                                  java.util.function.Predicate<String> nameMatches) {
+                                                  java.util.function.Predicate<String> nameMatches,
+                                                  String dimensionId) {
             try {
                 for (journeymap.client.api.display.Waypoint wp : api.getWaypoints(CompassToMap.MODID)) {
+                    if (dimensionId != null) {
+                        String wpDim = wp.getDimension();
+                        if (wpDim != null && !dimensionId.equals(wpDim)) continue;
+                    }
                     String name = wp.getName();
                     if (name != null && nameMatches.test(name)) return true;
                 }

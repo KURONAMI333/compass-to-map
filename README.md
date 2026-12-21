@@ -1,6 +1,6 @@
 # Compass to Map
 
-Turn structures and biomes found with Explorer's Compass or Nature's Compass into JourneyMap waypoints without copying coordinates by hand.
+Turn structures and biomes found with Explorer's Compass, Nature's Compass, or Structure Compass into JourneyMap waypoints without copying coordinates by hand.
 
 When either compass finishes a search, Compass to Map creates the waypoint immediately. It can handle structures, biomes, or both, depending on which compass mods are installed.
 
@@ -15,7 +15,7 @@ The config can toggle structure detection, biome detection, discovery messages, 
 
 ## Dependencies and limitations
 
-At least one of [Explorer's Compass](https://modrinth.com/mod/explorers-compass) or [Nature's Compass](https://modrinth.com/mod/natures-compass) is required. [JourneyMap](https://modrinth.com/mod/journeymap) is required to create waypoints; without it, discoveries are reported in chat only.
+At least one of [Explorer's Compass](https://modrinth.com/mod/explorers-compass), [Nature's Compass](https://modrinth.com/mod/natures-compass), or [Structure Compass](https://www.curseforge.com/minecraft/mc-mods/structure-compass) (NeoForge 1.21.1 / Forge 1.20.1) is required. [JourneyMap](https://modrinth.com/mod/journeymap) is required to create waypoints; without it, discoveries are reported in chat only.
 
 JourneyMap integration is available on Forge and NeoForge and on Fabric 1.21.4 or newer. Fabric 1.20.1 and 1.21.1 gained it in version 2.1.0; earlier releases for those two versions report discoveries in chat only. Forge 1.20.1 targets JourneyMap 5.10.5. Fabric 1.20.1 and newer cells use JourneyMap 6.x. Fabric builds also require [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port).
 

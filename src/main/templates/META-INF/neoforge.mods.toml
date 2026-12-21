@@ -12,7 +12,7 @@ authors="KURONAMI"
 displayURL="https://www.curseforge.com/minecraft/mc-mods/compass-to-map"
 issueTrackerURL="https://www.curseforge.com/minecraft/mc-mods/compass-to-map/comments"
 description='''
-Compass to Map (C2M) — Auto-register found structures (Explorer's Compass) and/or biomes (Nature's Compass) as JourneyMap waypoints. Either or both compass mods supported.
+Compass to Map (C2M) — Auto-register found structures (Explorer's Compass / Structure Compass) and/or biomes (Nature's Compass) as JourneyMap waypoints. Any supported compass mod works standalone or together.
 '''
 
 # ─────────────────────────────────────────────────

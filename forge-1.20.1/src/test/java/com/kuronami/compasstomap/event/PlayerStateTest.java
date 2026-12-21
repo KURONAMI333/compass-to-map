@@ -38,16 +38,36 @@ class PlayerStateTest {
     }
 
     @Test
-    @DisplayName("Structure Compass: target 変更で旧 found 情報が残っても偽 waypoint を通さず、ログアウト後（新インスタンス）でリセット")
-    void infoOwnerRejectsStaleTargetSwitchAndResetsOnNewSession() {
+    @DisplayName("Structure Compass: クールダウン必須・priming非汚染・クールダウン中target変更拒否・別次元受理・再ログインでリセット")
+    void structureCompassGuardsStaleAndTargetSwitchAndResetsOnNewSession() {
         PlayerState session1 = new PlayerState();
-        assertTrue(session1.acceptStructureInfo(100, 64, -200, "minecraft:overworld", "minecraft:village_plains"));
-        assertTrue(session1.acceptStructureInfo(100, 64, -200, "minecraft:overworld", "minecraft:village_plains"));
-        assertFalse(session1.acceptStructureInfo(100, 64, -200, "minecraft:overworld", "minecraft:stronghold"));
-        assertTrue(session1.acceptStructureInfo(100, 64, -200, "minecraft:the_nether", "minecraft:stronghold"));
-        assertTrue(session1.acceptStructureInfo(500, 32, 800, "minecraft:overworld", "minecraft:stronghold"));
+        assertFalse(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:stronghold", 100, -200, true, false));
+        assertFalse(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:stronghold", 100, -200, false, false));
+
+        assertTrue(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:village_plains", 100, -200, false, true));
+        assertFalse(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:village_plains", 100, -200, false, true));
+        assertFalse(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:stronghold", 100, -200, false, true));
+        assertTrue(session1.shouldRegisterStructureCompass(
+                "minecraft:the_nether", "minecraft:ruined_portal", 100, -200, false, true));
+        assertTrue(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:stronghold", 500, 800, false, true));
 
         PlayerState session2 = new PlayerState();
-        assertTrue(session2.acceptStructureInfo(100, 64, -200, "minecraft:overworld", "minecraft:stronghold"));
+        assertTrue(session2.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:stronghold", 100, -200, false, true));
+    }
+
+    @Test
+    @DisplayName("fallbackY はどの次元・構造物でも Y=0 を返さない")
+    void fallbackYNeverReturnsZero() {
+        assertTrue(PlayerState.fallbackY("minecraft:overworld", "minecraft:village_plains", false) > 0);
+        assertTrue(PlayerState.fallbackY("minecraft:overworld", "minecraft:stronghold", false) > 0);
+        assertTrue(PlayerState.fallbackY("minecraft:the_nether", "minecraft:fortress", false) > 0);
+        assertTrue(PlayerState.fallbackY("minecraft:the_end", "minecraft:end_city", false) > 0);
     }
 }
