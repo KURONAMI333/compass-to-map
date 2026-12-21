@@ -141,26 +141,32 @@ class PlayerStateTest {
     }
 
     @Test
-    @DisplayName("Structure Compass: クールダウン必須・priming非汚染・クールダウン中target変更拒否・別次元受理・再ログインでリセット")
+    @DisplayName("Structure Compass: クールダウン必須・未検証sentinel（2本目共有CD対策）・ログ間引き・クールダウン中target変更拒否・別次元受理・再ログインでリセット")
     void structureCompassGuardsStaleAndTargetSwitchAndResetsOnNewSession() {
         PlayerState session1 = new PlayerState();
-        // priming 中やクールダウン無し（持ち越し・チェスト・他人から受領）は拒否し infoOwner を汚さない
+        // priming 中やクールダウン無しで観測した古い位置 (100, -200) は未検証 sentinel として記録
         assertFalse(session1.shouldRegisterStructureCompass(
                 "minecraft:overworld", "minecraft:stronghold", 100, -200, true, false));
         assertFalse(session1.shouldRegisterStructureCompass(
                 "minecraft:overworld", "minecraft:stronghold", 100, -200, false, false));
-
-        // 検索成功（onCooldown=true）は1回だけ登録される
-        assertTrue(session1.shouldRegisterStructureCompass(
-                "minecraft:overworld", "minecraft:village_plains", 100, -200, false, true));
-        assertFalse(session1.shouldRegisterStructureCompass(
-                "minecraft:overworld", "minecraft:village_plains", 100, -200, false, true));
-        // クールダウン中に target だけ書き換えても旧座標で偽ピンは立たない
+        // 2本目のコンパス検索で共有クールダウンが立っても、古い位置は偽ピンにさせない
         assertFalse(session1.shouldRegisterStructureCompass(
                 "minecraft:overworld", "minecraft:stronghold", 100, -200, false, true));
+        // ログ間引きは同一位置につき 1 回のみ true
+        assertTrue(session1.shouldLogNoCooldown("minecraft:overworld", 100, -200));
+        assertFalse(session1.shouldLogNoCooldown("minecraft:overworld", 100, -200));
+
+        // 未観測の新位置 + onCooldown=true は1回だけ登録される
+        assertTrue(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:village_plains", 300, -400, false, true));
+        assertFalse(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:village_plains", 300, -400, false, true));
+        // クールダウン中に target だけ書き換えても旧座標で偽ピンは立たない
+        assertFalse(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:stronghold", 300, -400, false, true));
         // 別次元または別座標なら新規登録される
         assertTrue(session1.shouldRegisterStructureCompass(
-                "minecraft:the_nether", "minecraft:ruined_portal", 100, -200, false, true));
+                "minecraft:the_nether", "minecraft:ruined_portal", 300, -400, false, true));
         assertTrue(session1.shouldRegisterStructureCompass(
                 "minecraft:overworld", "minecraft:stronghold", 500, 800, false, true));
 

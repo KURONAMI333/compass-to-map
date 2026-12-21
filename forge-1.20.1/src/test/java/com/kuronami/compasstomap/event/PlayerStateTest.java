@@ -38,22 +38,26 @@ class PlayerStateTest {
     }
 
     @Test
-    @DisplayName("Structure Compass: クールダウン必須・priming非汚染・クールダウン中target変更拒否・別次元受理・再ログインでリセット")
+    @DisplayName("Structure Compass: クールダウン必須・未検証sentinel（2本目共有CD対策）・ログ間引き・クールダウン中target変更拒否・別次元受理・再ログインでリセット")
     void structureCompassGuardsStaleAndTargetSwitchAndResetsOnNewSession() {
         PlayerState session1 = new PlayerState();
         assertFalse(session1.shouldRegisterStructureCompass(
                 "minecraft:overworld", "minecraft:stronghold", 100, -200, true, false));
         assertFalse(session1.shouldRegisterStructureCompass(
                 "minecraft:overworld", "minecraft:stronghold", 100, -200, false, false));
-
-        assertTrue(session1.shouldRegisterStructureCompass(
-                "minecraft:overworld", "minecraft:village_plains", 100, -200, false, true));
-        assertFalse(session1.shouldRegisterStructureCompass(
-                "minecraft:overworld", "minecraft:village_plains", 100, -200, false, true));
         assertFalse(session1.shouldRegisterStructureCompass(
                 "minecraft:overworld", "minecraft:stronghold", 100, -200, false, true));
+        assertTrue(session1.shouldLogNoCooldown("minecraft:overworld", 100, -200));
+        assertFalse(session1.shouldLogNoCooldown("minecraft:overworld", 100, -200));
+
         assertTrue(session1.shouldRegisterStructureCompass(
-                "minecraft:the_nether", "minecraft:ruined_portal", 100, -200, false, true));
+                "minecraft:overworld", "minecraft:village_plains", 300, -400, false, true));
+        assertFalse(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:village_plains", 300, -400, false, true));
+        assertFalse(session1.shouldRegisterStructureCompass(
+                "minecraft:overworld", "minecraft:stronghold", 300, -400, false, true));
+        assertTrue(session1.shouldRegisterStructureCompass(
+                "minecraft:the_nether", "minecraft:ruined_portal", 300, -400, false, true));
         assertTrue(session1.shouldRegisterStructureCompass(
                 "minecraft:overworld", "minecraft:stronghold", 500, 800, false, true));
 

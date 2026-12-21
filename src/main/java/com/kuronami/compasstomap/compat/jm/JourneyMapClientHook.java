@@ -260,9 +260,8 @@ public final class JourneyMapClientHook {
          * 既に C2M が立てた waypoint の中に、{@code nameMatches} に当たるものがあるか。
          *
          * <p>{@code getWaypoints(modId)} は<b>全次元ぶんの、うちが立てた waypoint だけ</b>を返す
-         * (JourneyMap API v2 で実測確認済み)。次元を跨いで照合するのは意図したもので、
-         * コンパスが「どの次元で検索したか」を持っていない以上、次元で絞ると
-         * 同じ発見が次元ごとに増える。
+         * (JourneyMap API v2 で実測確認済み)。構造物（{@code dimensionId != null}）は次元で絞り、
+         * バイオーム（{@code dimensionId == null}）は従来どおり次元を跨いで照合する。
          *
          * <p>照合できなかった場合 (API 変更等) は false を返して登録を通す。
          * 重複が1つ増えるのは、発見が丸ごと落ちるより軽い。

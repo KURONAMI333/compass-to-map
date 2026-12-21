@@ -228,39 +228,42 @@ public final class CompassWatcher {
         }
         if (reading == null) return;
 
-        String dimId = reading.dimension().location().toString();
-        boolean onCooldown = player.getCooldowns().isOnCooldown(stack.getItem());
-        if (!priming && !onCooldown) {
-            CompassToMap.LOGGER.debug(
-                    "Ignoring Structure Compass info for {} at ({}, {}) in {} for {} (not on locate cooldown)",
-                    player.getName().getString(), reading.x(), reading.z(), dimId, reading.structureId());
-            return;
+        try {
+            String dimId = reading.dimension().location().toString();
+            boolean onCooldown = player.getCooldowns().isOnCooldown(stack.getItem());
+            if (!state.shouldRegisterStructureCompass(
+                    dimId, reading.structureId(), reading.x(), reading.z(), priming, onCooldown)) {
+                if (!priming && !onCooldown && state.shouldLogNoCooldown(dimId, reading.x(), reading.z())) {
+                    CompassToMap.LOGGER.debug(
+                            "Ignoring Structure Compass info for {} at ({}, {}) in {} for {} (not on locate cooldown)",
+                            player.getName().getString(), reading.x(), reading.z(), dimId, reading.structureId());
+                }
+                return;
+            }
+
+            // SC の保存座標は getLocatePos 由来で Y=0 固定。保存次元のレベルで安全な Y を推定する。
+            ServerLevel targetLevel = player.getServer() != null ? player.getServer().getLevel(reading.dimension()) : null;
+            int y = targetLevel != null
+                    ? estimateY(targetLevel, reading.x(), reading.z(), reading.structureId(), false)
+                    : PlayerState.fallbackY(dimId, reading.structureId(), false);
+            BlockPos resolvedPos = new BlockPos(reading.x(), y, reading.z());
+
+            CompassToMapNetwork.sendToPlayer(player,
+                    new StructureFoundPayload(reading.structureId(), resolvedPos, reading.dimension()));
+
+            if (Config.NOTIFY_ON_FOUND.get()) {
+                String prettyName = com.kuronami.compasstomap.compat.jm.JourneyMapClientHook
+                        .prettifyResourceName(reading.structureId());
+                sendChatNotification(player, "message.compasstomap.structure_found",
+                        prettyName, resolvedPos.getX(), resolvedPos.getY(), resolvedPos.getZ());
+            }
+
+            CompassToMap.LOGGER.info("Structure Compass found by {}: {} @ ({}, ~{}, {}) in {}",
+                    player.getName().getString(), reading.structureId(),
+                    resolvedPos.getX(), resolvedPos.getY(), resolvedPos.getZ(), dimId);
+        } catch (RuntimeException t) {
+            CompassToMap.LOGGER.warn("Structure Compass waypoint dispatch failed: {}", t.toString());
         }
-        if (!state.shouldRegisterStructureCompass(
-                dimId, reading.structureId(), reading.x(), reading.z(), priming, onCooldown)) {
-            return;
-        }
-
-        // SC の保存座標は getLocatePos 由来で Y=0 固定。保存次元のレベルで安全な Y を推定する。
-        ServerLevel targetLevel = player.getServer() != null ? player.getServer().getLevel(reading.dimension()) : null;
-        int y = targetLevel != null
-                ? estimateY(targetLevel, reading.x(), reading.z(), reading.structureId(), false)
-                : PlayerState.fallbackY(dimId, reading.structureId(), false);
-        BlockPos resolvedPos = new BlockPos(reading.x(), y, reading.z());
-
-        CompassToMapNetwork.sendToPlayer(player,
-                new StructureFoundPayload(reading.structureId(), resolvedPos, reading.dimension()));
-
-        if (Config.NOTIFY_ON_FOUND.get()) {
-            String prettyName = com.kuronami.compasstomap.compat.jm.JourneyMapClientHook
-                    .prettifyResourceName(reading.structureId());
-            sendChatNotification(player, "message.compasstomap.structure_found",
-                    prettyName, resolvedPos.getX(), resolvedPos.getY(), resolvedPos.getZ());
-        }
-
-        CompassToMap.LOGGER.info("Structure Compass found by {}: {} @ ({}, ~{}, {}) in {}",
-                player.getName().getString(), reading.structureId(),
-                resolvedPos.getX(), resolvedPos.getY(), resolvedPos.getZ(), dimId);
     }
 
     private static final class SCInner {
