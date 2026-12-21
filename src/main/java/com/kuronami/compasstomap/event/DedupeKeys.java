@@ -43,6 +43,11 @@ public final class DedupeKeys {
         return "s|" + structureId + "|" + x + "|" + z;
     }
 
+    /** 構造物（Structure Compass）の key。次元と座標を含める。 */
+    public static String structureCompass(String dimensionId, String structureId, int x, int z) {
+        return "sc|" + dimensionId + "|" + structureId + "|" + x + "|" + z;
+    }
+
     /** バイオーム（Nature's Compass）の key。座標を含めない。 */
     public static String biome(String biomeId) {
         return "b|" + biomeId;

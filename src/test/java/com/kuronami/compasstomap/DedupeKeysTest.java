@@ -50,5 +50,21 @@ class DedupeKeysTest {
     void kindsDoNotCollide() {
         assertNotEquals(DedupeKeys.biome("minecraft:desert"),
                 DedupeKeys.structure("minecraft:desert", 0, 0));
+        assertNotEquals(DedupeKeys.structure("minecraft:village_plains", 100, -200),
+                DedupeKeys.structureCompass("minecraft:overworld", "minecraft:village_plains", 100, -200));
+    }
+
+    @Test
+    @DisplayName("Structure Compass は次元と座標を含み、次元違い・座標違いを区別する")
+    void structureCompassIncludesDimensionAndCoordinates() {
+        String overworld = DedupeKeys.structureCompass("minecraft:overworld", "minecraft:ruined_portal", 120, -240);
+        String nether = DedupeKeys.structureCompass("minecraft:the_nether", "minecraft:ruined_portal", 120, -240);
+        String moved = DedupeKeys.structureCompass("minecraft:overworld", "minecraft:ruined_portal", 121, -240);
+        String same = DedupeKeys.structureCompass("minecraft:overworld", "minecraft:ruined_portal", 120, -240);
+
+        assertEquals("sc|minecraft:overworld|minecraft:ruined_portal|120|-240", overworld);
+        assertEquals(overworld, same);
+        assertNotEquals(overworld, nether);
+        assertNotEquals(overworld, moved);
     }
 }

@@ -43,6 +43,13 @@ Compass to Map (C2M) for Forge 1.20.1 — Auto-register found structures (Explor
     side="BOTH"
 
 [[dependencies.${mod_id}]]
+    modId="structurecompass"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
     modId="journeymap"
     mandatory=false
     versionRange="[0,)"

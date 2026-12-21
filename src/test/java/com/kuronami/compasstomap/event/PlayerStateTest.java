@@ -139,4 +139,18 @@ class PlayerStateTest {
         assertFalse(s.shouldRegister(oldKey, 100, 200, false));
         assertTrue(s.shouldRegister(newKey, 800, 900, false));
     }
+
+    @Test
+    @DisplayName("Structure Compass: target 変更で旧 STRUCTURE_INFO が残っても偽 waypoint を通さず、ログアウト後（新インスタンス）でリセット")
+    void infoOwnerRejectsStaleTargetSwitchAndResetsOnNewSession() {
+        PlayerState session1 = new PlayerState();
+        assertTrue(session1.acceptStructureInfo(100, 64, -200, "minecraft:overworld", "minecraft:village_plains"));
+        assertTrue(session1.acceptStructureInfo(100, 64, -200, "minecraft:overworld", "minecraft:village_plains"));
+        assertFalse(session1.acceptStructureInfo(100, 64, -200, "minecraft:overworld", "minecraft:stronghold"));
+        assertTrue(session1.acceptStructureInfo(100, 64, -200, "minecraft:the_nether", "minecraft:stronghold"));
+        assertTrue(session1.acceptStructureInfo(500, 32, 800, "minecraft:overworld", "minecraft:stronghold"));
+
+        PlayerState session2 = new PlayerState();
+        assertTrue(session2.acceptStructureInfo(100, 64, -200, "minecraft:overworld", "minecraft:stronghold"));
+    }
 }

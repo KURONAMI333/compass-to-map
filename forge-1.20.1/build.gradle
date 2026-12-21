@@ -116,6 +116,7 @@ stageDevJar('journeymap', 'journeymap-1.20.1-5.10.5-forge.jar', [
 ])
 stageDevJar('explorerscompass', 'ExplorersCompass-1.20.1-1.4.0-forge.jar')
 stageDevJar('naturescompass', 'NaturesCompass-1.20.1-1.12.0-forge.jar')
+stageDevJar('structurecompass', 'StructureCompass-1.20.1-2.3.0.jar')
 repositories {
     maven {
         name = 'devLocalJars'
@@ -133,12 +134,22 @@ dependencies {
     //     libs-local/ に手動 download したファイルを fg.deobf する。
     compileOnly fg.deobf(files("libs-local/ExplorersCompass-1.20.1-1.4.0-forge.jar"))
     compileOnly fg.deobf(files("libs-local/NaturesCompass-1.20.1-1.12.0-forge.jar"))
+    compileOnly fg.deobf(files("libs-local/StructureCompass-1.20.1-2.3.0.jar"))
     compileOnly fg.deobf(files("libs-local/journeymap-1.20.1-5.10.5-forge.jar"))
 
     // Dev-only
     runtimeOnly fg.deobf("devlocal:explorerscompass:1")  // 実行用 (dev-maven 経由で remap)
     runtimeOnly fg.deobf("devlocal:naturescompass:1")
+    runtimeOnly fg.deobf("devlocal:structurecompass:1")
     runtimeOnly fg.deobf("devlocal:journeymap:1")  // 実行用 (dev-maven 経由で remap + mixin 定数の開発名化)
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
 }
 
 tasks.named('processResources', ProcessResources).configure {

@@ -21,6 +21,10 @@ public final class Config {
             .comment("If true, register Nature's Compass biome discoveries as waypoints (v2.0+).")
             .define("feature.enableBiome", true);
 
+    public static final ForgeConfigSpec.BooleanValue ENABLE_STRUCTURE_COMPASS = B
+            .comment("If true, register Structure Compass structure discoveries as waypoints (v2.2+).")
+            .define("feature.enableStructureCompass", true);
+
     public static final ForgeConfigSpec.BooleanValue NOTIFY_ON_FOUND = B
             .comment("Send a chat message to the player when a structure or biome is found and registered.")
             .define("notification.notifyOnFound", true);

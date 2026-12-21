@@ -53,6 +53,14 @@ Compass to Map (C2M) — Auto-register found structures (Explorer's Compass) and
     ordering="AFTER"
     side="BOTH"
 
+# Structure Compass: 構造物検出のホスト (任意, v2.2+)
+[[dependencies.${mod_id}]]
+    modId="structurecompass"
+    type="optional"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
 # JourneyMap: waypoint 登録のターゲット (CLIENT 専用 MOD なのでサーバには不要)
 [[dependencies.${mod_id}]]
     modId="journeymap"

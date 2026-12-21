@@ -58,6 +58,12 @@ final class PlayerState {
      */
     private final Map<String, Set<Long>> staleAtLogin = new HashMap<>();
 
+    /**
+     * Structure Compass の target 変更時に旧 found 情報が残ることで起きる
+     * 偽 waypoint を防ぐ。key: {@code "x|y|z|dimensionId"}、value: 最初にその座標で見た対象 ID。
+     */
+    private final Map<String, String> infoOwner = new HashMap<>();
+
     private int primingTicksLeft = PRIMING_TICKS;
 
     /** @return この走査が priming 窓の中か。窓は走査1回につき1 tick ぶん消費する。 */
@@ -95,6 +101,17 @@ final class PlayerState {
             it.remove();
         }
         return true;
+    }
+
+    /**
+     * Structure Compass の発見座標・次元に対して最初に見た対象 ID を記録し、
+     * 同じ情報に対して別の対象 ID が来た場合（target 変更時に旧 found 情報が残った場合）は
+     * {@code false} を返して偽 waypoint 登録を弾く。
+     */
+    synchronized boolean acceptStructureInfo(int x, int y, int z, String dimensionId, String structureId) {
+        String posKey = x + "|" + y + "|" + z + "|" + dimensionId;
+        String owner = infoOwner.computeIfAbsent(posKey, k -> structureId);
+        return owner.equals(structureId);
     }
 
     private static long packPos(int x, int z) {

@@ -46,6 +46,8 @@ public final class CompassWatcher {
     private static volatile boolean ecApiBroken = false;
     /** NC API 不一致時に NC 監視を止めるフラグ */
     private static volatile boolean ncApiBroken = false;
+    /** SC API 不一致時に SC 監視を止めるフラグ */
+    private static volatile boolean scApiBroken = false;
 
     private CompassWatcher() {}
 
@@ -89,6 +91,18 @@ public final class CompassWatcher {
                 ncApiBroken = true;
                 CompassToMap.LOGGER.warn(
                         "Nature's Compass API mismatch or class missing. Biome detection disabled until restart.",
+                        t);
+            }
+        }
+
+        // ── Structure Compass (構造物、optional) ──
+        if (!scApiBroken && Config.ENABLE_STRUCTURE_COMPASS.get() && ModList.get().isLoaded("structurecompass")) {
+            try {
+                SCInner.tickCheck(player, state, priming);
+            } catch (LinkageError | RuntimeException t) {
+                scApiBroken = true;
+                CompassToMap.LOGGER.warn(
+                        "Structure Compass API mismatch or class missing. Structure Compass detection disabled until restart.",
                         t);
             }
         }
@@ -207,6 +221,77 @@ public final class CompassWatcher {
             if (!(stack.getItem() instanceof com.chaosthedude.naturescompass.items.NaturesCompassItem)) return false;
             Integer state = stack.get(com.chaosthedude.naturescompass.NaturesCompass.COMPASS_STATE);
             return state != null && state == com.chaosthedude.naturescompass.util.CompassState.FOUND.getID();
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Structure Compass (構造物検出) - Inner class で isolation
+    // ─────────────────────────────────────────────────────────────
+
+    /**
+     * Structure Compass API への参照を Inner class に閉じ込めることで、SC が classpath に無い時に
+     * CompassWatcher 自体のクラスロードを失敗させない。
+     */
+    private static final class SCInner {
+
+        static void tickCheck(ServerPlayer player, PlayerState state, boolean priming) {
+            Inventory inv = player.getInventory();
+            for (int i = 0; i < inv.items.size(); i++) {
+                ItemStack stack = inv.items.get(i);
+                if (isFound(stack)) processFound(stack, player, state, priming);
+            }
+            ItemStack off = inv.offhand.get(0);
+            if (isFound(off)) processFound(off, player, state, priming);
+        }
+
+        private static void processFound(ItemStack found, ServerPlayer player,
+                                         PlayerState state, boolean priming) {
+            com.mrbysco.structurecompass.component.StructureInfo info =
+                    found.get(com.mrbysco.structurecompass.registry.StructureComponents.STRUCTURE_INFO.get());
+            net.minecraft.resources.ResourceLocation structureRl =
+                    found.get(com.mrbysco.structurecompass.registry.StructureComponents.STRUCTURE.get());
+            if (info == null || structureRl == null) return;
+
+            BlockPos pos = info.pos();
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> scDim = info.dimension();
+            if (pos == null || scDim == null) return;
+
+            String structureId = structureRl.toString();
+            if (structureId.isEmpty()) return;
+
+            String dimId = scDim.location().toString();
+            if (!state.acceptStructureInfo(pos.getX(), pos.getY(), pos.getZ(), dimId, structureId)) {
+                CompassToMap.LOGGER.debug(
+                        "Ignoring stale Structure Compass info for {} at {} in {} for {} (already owned by another target)",
+                        player.getName().getString(), pos, dimId, structureId);
+                return;
+            }
+
+            String key = DedupeKeys.structureCompass(dimId, structureId, pos.getX(), pos.getZ());
+            if (!state.shouldRegister(key, pos.getX(), pos.getZ(), priming)) return;
+
+            BlockPos immutablePos = pos.immutable();
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                    player,
+                    new StructureFoundPayload(structureId, immutablePos, scDim)
+            );
+
+            if (Config.NOTIFY_ON_FOUND.get()) {
+                String prettyName = com.kuronami.compasstomap.compat.jm.JourneyMapClientHook
+                        .prettifyResourceName(structureId);
+                sendChatNotification(player, "message.compasstomap.structure_found",
+                        prettyName, immutablePos.getX(), immutablePos.getY(), immutablePos.getZ());
+            }
+
+            CompassToMap.LOGGER.info("Structure Compass found by {}: {} @ ({}, {}, {}) in {}",
+                    player.getName().getString(), structureId,
+                    immutablePos.getX(), immutablePos.getY(), immutablePos.getZ(), dimId);
+        }
+
+        private static boolean isFound(ItemStack stack) {
+            if (stack.isEmpty()) return false;
+            if (!(stack.getItem() instanceof com.mrbysco.structurecompass.items.StructureCompassItem)) return false;
+            return stack.has(com.mrbysco.structurecompass.registry.StructureComponents.STRUCTURE_INFO.get());
         }
     }
 
