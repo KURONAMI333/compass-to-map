@@ -2,6 +2,7 @@ package com.kuronami.compasstomap.event;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -58,6 +59,19 @@ final class PlayerState {
      */
     private final Map<String, Set<Long>> staleAtLogin = new HashMap<>();
 
+    private static final String UNVERIFIED_OWNER = "<unverified>";
+
+    /**
+     * Structure Compass の target 変更時に旧 {@code STRUCTURE_INFO} が残ることで起きる
+     * 偽 waypoint を防ぐ。key: {@code "dimensionId|x|z"}、value: クールダウン中に最初に見た対象 ID、
+     * またはクールダウン外／priming 中に観測した未検証位置を示す {@link #UNVERIFIED_OWNER}。
+     * SC の保存 Y は常に 0 のため key に含めない。上限は {@link #MAX_SEEN} 件。
+     */
+    private final Map<String, String> infoOwner = new LinkedHashMap<>();
+
+    /** クールダウン無しで無視した位置の debug ログを 1 回に間引くための集合（上限 {@link #MAX_SEEN}）。 */
+    private final Set<String> loggedNoCooldown = new LinkedHashSet<>();
+
     private int primingTicksLeft = PRIMING_TICKS;
 
     /** @return この走査が priming 窓の中か。窓は走査1回につき1 tick ぶん消費する。 */
@@ -95,6 +109,84 @@ final class PlayerState {
             it.remove();
         }
         return true;
+    }
+
+    /**
+     * Structure Compass の発見座標（次元＋X/Z）に対して最初に見た対象 ID を記録し、
+     * 同じ位置に対して別の対象 ID が来た場合（クールダウン中の target 変更）は
+     * {@code false} を返して偽 waypoint 登録を弾く。
+     */
+    synchronized boolean acceptStructureInfo(int x, int z, String dimensionId, String structureId) {
+        String posKey = dimensionId + "|" + x + "|" + z;
+        String owner = infoOwner.get(posKey);
+        if (owner == null) {
+            infoOwner.put(posKey, structureId);
+            if (infoOwner.size() > MAX_SEEN) {
+                Iterator<String> it = infoOwner.keySet().iterator();
+                it.next();
+                it.remove();
+            }
+            return true;
+        }
+        return owner.equals(structureId);
+    }
+
+    /**
+     * Structure Compass の発見を今すぐ登録してよいかを一括判定する純関数。
+     * Structure Compass は検索実行時（成功・失敗共通）にアイテムクールダウン（100 tick）を付与し、
+     * 失敗時は {@code STRUCTURE_INFO} を消去する。target 変更・ログイン持ち越しではクールダウンが付かない。
+     * {@code priming || !onCooldown} の位置は {@link #UNVERIFIED_OWNER} として記録し、
+     * 2本目のコンパス検索で共有クールダウンが開いても古いコンパスが偽ピンにならないようにする。
+     */
+    synchronized boolean shouldRegisterStructureCompass(
+            String dimensionId, String structureId, int x, int z, boolean priming, boolean onCooldown) {
+        if (priming || !onCooldown) {
+            markUnverifiedStructureInfo(x, z, dimensionId);
+            return false;
+        }
+        if (!acceptStructureInfo(x, z, dimensionId, structureId)) return false;
+        return shouldRegister(DedupeKeys.structureCompass(dimensionId, structureId, x, z), x, z, false);
+    }
+
+    private void markUnverifiedStructureInfo(int x, int z, String dimensionId) {
+        String posKey = dimensionId + "|" + x + "|" + z;
+        if (!infoOwner.containsKey(posKey)) {
+            infoOwner.put(posKey, UNVERIFIED_OWNER);
+            if (infoOwner.size() > MAX_SEEN) {
+                Iterator<String> it = infoOwner.keySet().iterator();
+                it.next();
+                it.remove();
+            }
+        }
+    }
+
+    /** クールダウン無し時の debug ログを同一位置につき 1 回だけ出すための判定。 */
+    synchronized boolean shouldLogNoCooldown(String dimensionId, int x, int z) {
+        String posKey = dimensionId + "|" + x + "|" + z;
+        if (!loggedNoCooldown.add(posKey)) return false;
+        if (loggedNoCooldown.size() > MAX_SEEN) {
+            Iterator<String> it = loggedNoCooldown.iterator();
+            it.next();
+            it.remove();
+        }
+        return true;
+    }
+
+    /**
+     * チャンク未ロード時または対象次元未取得時の安全な Y 推定フォールバック（純関数）。
+     * Structure Compass は getLocatePos 由来の Y=0 を返すため、そのまま使わず本フォールバック等を使う。
+     */
+    static int fallbackY(String dimensionId, String resourceId, boolean isBiome) {
+        if ("minecraft:the_end".equals(dimensionId)) return 64;
+        if ("minecraft:the_nether".equals(dimensionId)) return 96;
+        if (isBiome) return 96;
+        String lower = resourceId == null ? "" : resourceId.toLowerCase();
+        if (lower.contains("mineshaft") || lower.contains("dungeon")
+                || lower.contains("stronghold") || lower.contains("ancient_city")
+                || lower.contains("trial_chambers")) return 40;
+        if (lower.contains("ocean_monument") || lower.contains("shipwreck")
+                || lower.contains("buried_treasure")) return 80;
+        return 96;
     }
 
     private static long packPos(int x, int z) {

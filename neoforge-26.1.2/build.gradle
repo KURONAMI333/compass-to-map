@@ -93,6 +93,9 @@ dependencies {
     // Nature's Compass: 任意依存 (バイオーム DataComponent 監視のホスト、v2.0+)
     compileOnly "maven.modrinth:natures-compass:${nc_version}"
 
+    // Structure Compass: 任意依存 (構造物 DataComponent 監視のホスト、v2.2+)
+    compileOnly "maven.modrinth:structure-compass:${structure_compass_version}"
+
     // JourneyMap API: waypoint 登録用 (CLIENT のみ実体動作)
     compileOnly("info.journeymap:journeymap-api-neoforge:2.0.0-26.1-SNAPSHOT") {
         changing = true
@@ -104,6 +107,9 @@ dependencies {
 
     // Nature's Compass 本体
     localRuntime "maven.modrinth:natures-compass:${nc_version}"
+
+    // Structure Compass 本体
+    localRuntime "maven.modrinth:structure-compass:${structure_compass_version}"
 
     // JourneyMap 本体
     localRuntime "maven.modrinth:journeymap:${jm_version}"
